@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Storage &amp; Cookie Editor</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="top">
+    <div class="site">
+      <img id="favicon" alt="" width="16" height="16">
+      <div class="site-text">
+        <div id="host" class="host">…</div>
+        <div id="origin" class="origin"></div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="btn-refresh" class="ghost" title="Reload data">Refresh</button>
+      <button id="btn-import" class="ghost" title="Import from JSON / cookies.txt">Import</button>
+      <div class="menu-wrap">
+        <button id="btn-export" class="ghost" title="Export">Export ▾</button>
+        <div id="export-menu" class="menu" hidden>
+          <button data-export="view-download">Download this tab (JSON)</button>
+          <button data-export="view-copy">Copy this tab (JSON)</button>
+          <button data-export="cookies-netscape" data-only="cookies">Download cookies.txt (Netscape)</button>
+          <button data-export="cookies-header" data-only="cookies">Copy as Cookie header</button>
+          <hr>
+          <button data-export="all-download">Download everything (JSON)</button>
+          <button data-export="all-copy">Copy everything (JSON)</button>
+        </div>
+      </div>
+      <button id="btn-tab" class="ghost" title="Open in a full browser tab">Pop out</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab" data-view="cookies" role="tab">Cookies <span class="count" data-count="cookies">0</span></button>
+    <button class="tab" data-view="local" role="tab">Local Storage <span class="count" data-count="local">0</span></button>
+    <button class="tab" data-view="session" role="tab">Session Storage <span class="count" data-count="session">0</span></button>
+  </nav>
+
+  <div class="toolbar">
+    <input id="search" type="search" placeholder="Search names and values" autocomplete="off" spellcheck="false">
+    <label id="all-domains-wrap" class="check" title="Also show cookies for parent domains and other paths of this site">
+      <input id="all-domains" type="checkbox"> Whole domain
+    </label>
+    <button id="btn-add" class="primary">+ Add</button>
+    <button id="btn-clear" class="danger-ghost">Delete all</button>
+  </div>
+
+  <main id="list" class="list"></main>
+  <div id="empty" class="empty" hidden></div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <dialog id="import-dialog">
+    <form method="dialog" class="dialog-body">
+      <h2>Import into <span id="import-target"></span></h2>
+      <p class="hint">Paste JSON exported by this extension, Cookie-Editor / EditThisCookie JSON, a <code>{"key": "value"}</code> object, a Netscape <code>cookies.txt</code> file, or a full backup.</p>
+      <textarea id="import-text" spellcheck="false" placeholder='[{"name": "token", "value": "abc"}]'></textarea>
+      <div class="dialog-row">
+        <button type="button" id="import-file-btn" class="ghost">Choose file…</button>
+        <input id="import-file" type="file" accept=".json,.txt,application/json,text/plain" hidden>
+        <label class="check"><input id="import-replace" type="checkbox"> Delete existing items first</label>
+      </div>
+      <div class="dialog-actions">
+        <button value="cancel" class="ghost">Cancel</button>
+        <button id="import-go" value="go" class="primary">Import</button>
+      </div>
+    </form>
+  </dialog>
+
+  <template id="row-template">
+    <section class="row">
+      <button class="row-head" type="button">
+        <span class="row-name"></span>
+        <span class="row-value"></span>
+        <span class="row-meta"></span>
+      </button>
+    </section>
+  </template>
+
+  <script src="storage.js"></script>
+  <script src="formats.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

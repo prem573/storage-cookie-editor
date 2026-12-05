@@ -155,7 +155,6 @@ function render() {
   $$(".tab").forEach((t) => t.classList.toggle("active", t.dataset.view === state.view));
   $("#all-domains-wrap").hidden = state.view !== "cookies";
   $$("[data-only]").forEach((b) => (b.hidden = b.dataset.only !== state.view));
-  $("#import-target").textContent = VIEW_LABEL[state.view];
 
   const list = $("#list");
   list.replaceChildren();
@@ -423,8 +422,8 @@ async function doExport(kind) {
 }
 
 // ---------- import ----------
-async function doImport(text, replace) {
-  const parsed = Formats.parseImport(text, state.view);
+async function doImport(text, replace, target) {
+  const parsed = Formats.parseImport(text, target);
   let total = 0;
   const failures = [];
   if (parsed.cookies) {
@@ -447,6 +446,7 @@ function openImport() {
   const d = $("#import-dialog");
   $("#import-text").value = "";
   $("#import-replace").checked = false;
+  $("#import-target").value = params.get("importTarget") || state.view;
   d.showModal();
   $("#import-text").focus();
 }
@@ -506,7 +506,7 @@ function bind() {
   $("#import-file-btn").addEventListener("click", () => {
     if (!isTabMode) {
       // File pickers close extension popups; continue in a full tab.
-      chrome.tabs.create({ url: chrome.runtime.getURL(`src/popup.html?tabId=${state.tab.id}&view=${state.view}&import=1`) });
+      chrome.tabs.create({ url: chrome.runtime.getURL(`src/popup.html?tabId=${state.tab.id}&view=${state.view}&import=1&importTarget=${$("#import-target").value}`) });
       return window.close();
     }
     $("#import-file").click();
@@ -518,7 +518,9 @@ function bind() {
   });
   $("#import-dialog").addEventListener("close", async () => {
     if ($("#import-dialog").returnValue !== "go") return;
-    try { await doImport($("#import-text").value, $("#import-replace").checked); } catch (e) { toast(e.message, "error"); }
+    try { const target = $("#import-target").value;
+      await doImport($("#import-text").value, $("#import-replace").checked, target);
+      if (target !== state.view) { state.view = target; state.openId = null; state.adding = false; render(); } } catch (e) { toast(e.message, "error"); }
   });
 
   document.addEventListener("keydown", (e) => {

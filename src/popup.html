@@ -55,8 +55,15 @@
 
   <dialog id="import-dialog">
     <form method="dialog" class="dialog-body">
-      <h2>Import into <span id="import-target"></span></h2>
-      <p class="hint">Paste JSON exported by this extension, Cookie-Editor / EditThisCookie JSON, a <code>{"key": "value"}</code> object, a Netscape <code>cookies.txt</code> file, or a full backup.</p>
+      <div class="dialog-head">
+        <h2>Import into</h2>
+        <select id="import-target">
+          <option value="cookies">Cookies</option>
+          <option value="local">Local Storage</option>
+          <option value="session">Session Storage</option>
+        </select>
+      </div>
+      <p class="hint">Paste JSON exported by this extension, Cookie-Editor / EditThisCookie JSON, a <code>{"key": "value"}</code> object, a Netscape <code>cookies.txt</code> file, or a full backup. A full backup restores cookies, local and session storage together.</p>
       <textarea id="import-text" spellcheck="false" placeholder='[{"name": "token", "value": "abc"}]'></textarea>
       <div class="dialog-row">
         <button type="button" id="import-file-btn" class="ghost">Choose file…</button>

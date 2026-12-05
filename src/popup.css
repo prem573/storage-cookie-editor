@@ -230,6 +230,14 @@ dialog {
 dialog::backdrop { background: rgb(0 0 0 / 0.35); }
 .dialog-body { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
 .dialog-body h2 { margin: 0; font-size: 15px; }
+.dialog-head { display: flex; align-items: center; gap: 10px; }
+#import-target {
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+  font-weight: 600;
+}
 .hint { margin: 0; color: var(--muted); font-size: 12px; }
 .hint code { font-family: var(--mono); font-size: 11px; }
 #import-text {

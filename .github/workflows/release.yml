@@ -42,7 +42,7 @@ jobs:
           echo "version=${BASE}.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
       - name: Build zip
         run: scripts/build.sh "${{ steps.version.outputs.version }}"
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: extension
           path: dist/*.zip
@@ -70,7 +70,7 @@ jobs:
       CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
       CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
     steps:
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v6
         if: env.CWS_REFRESH_TOKEN != ''
         with:
           name: extension

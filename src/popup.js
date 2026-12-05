@@ -516,6 +516,9 @@ function bind() {
     if (f) $("#import-text").value = await f.text();
     e.target.value = "";
   });
+  $("#import-dialog").addEventListener("click", (e) => {
+    if (e.target === e.currentTarget) e.currentTarget.close("cancel");
+  });
   $("#import-dialog").addEventListener("close", async () => {
     if ($("#import-dialog").returnValue !== "go") return;
     try { const target = $("#import-target").value;

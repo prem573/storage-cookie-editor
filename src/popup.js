@@ -442,11 +442,11 @@ async function doImport(text, replace, target) {
   else toast(`Imported ${total} item${total === 1 ? "" : "s"}`);
 }
 
-function openImport() {
+function openImport(target) {
   const d = $("#import-dialog");
   $("#import-text").value = "";
   $("#import-replace").checked = false;
-  $("#import-target").value = params.get("importTarget") || state.view;
+  $("#import-target").value = typeof target === "string" ? target : state.view;
   d.showModal();
   $("#import-text").focus();
 }
@@ -502,7 +502,7 @@ function bind() {
   });
   $$("[data-export]").forEach((b) => b.addEventListener("click", () => doExport(b.dataset.export).catch((e) => toast(e.message, "error"))));
 
-  $("#btn-import").addEventListener("click", openImport);
+  $("#btn-import").addEventListener("click", () => openImport());
   $("#import-file-btn").addEventListener("click", () => {
     if (!isTabMode) {
       // File pickers close extension popups; continue in a full tab.
@@ -552,7 +552,7 @@ async function init() {
   else $("#favicon").hidden = true;
   if (isTabMode) document.title = `${hostName()} – Storage & Cookie Editor`;
   await loadAll();
-  if (params.has("import")) openImport();
+  if (params.has("import")) openImport(params.get("importTarget") || state.view);
 }
 
 init();

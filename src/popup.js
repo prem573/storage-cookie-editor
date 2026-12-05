@@ -160,6 +160,7 @@ function render() {
   list.replaceChildren();
   const empty = $("#empty");
   const err = state.errors[state.view];
+  for (const b of ["#btn-add", "#btn-import", "#btn-clear"]) $(b).disabled = !!err;
   if (err) {
     empty.textContent = err;
     empty.hidden = false;
@@ -365,11 +366,21 @@ function cookieEditor(item) {
     const next = read();
     if (!next.name) return toast("Name is required", "error");
     if (!next.session && isNaN(next.expirationDate)) return toast("Invalid expiry date", "error");
+    if (!/^\.?[a-z0-9_-]+(\.[a-z0-9_-]+)*$/i.test(next.domain)) return toast(`"${next.domain}" is not a valid domain`, "error");
+    const page = hostName(), bare = next.domain.replace(/^\./, "").toLowerCase();
+    if (page !== bare && !page.endsWith("." + bare) &&
+      !confirm(`"${next.domain}" does not match ${page}, so the cookie will not appear on this page. Save anyway?`)) return;
     try {
       const changedIdentity = item && (item.name !== next.name || item.domain !== next.domain ||
         item.path !== next.path || item.hostOnly !== next.hostOnly);
       if (changedIdentity) await Store.removeCookie(item);
-      const saved = await Store.setCookie(next, state.tab.url);
+      let saved;
+      try {
+        saved = await Store.setCookie(next, state.tab.url);
+      } catch (err) {
+        if (changedIdentity) await Store.setCookie(item, state.tab.url).catch(() => {});
+        throw err;
+      }
       toast(item ? "Saved" : `Added "${saved.name}"`);
       state.adding = false;
       state.openId = cookieId(saved);

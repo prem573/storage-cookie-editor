@@ -64,7 +64,7 @@ Every push to `main` runs [`.github/workflows/release.yml`](.github/workflows/re
 
 4. **relay** (optional): deploys the share relay in `relay/` to Cloudflare Workers. Skipped until the `CLOUDFLARE_API_TOKEN` repository secret exists.
 
-**Unpacked installs** can't update themselves. Instead, the popup checks the latest GitHub Release every 6 hours and shows a banner when a newer version exists. To update:
+**Unpacked installs** can't update themselves. Instead, the popup checks the latest GitHub Release every 30 minutes (or right away with the **Updates** button) and shows a banner when a newer version exists. To update:
 
 1. Click **Download**.
 2. Extract the zip over your existing extension folder.

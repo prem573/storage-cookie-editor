@@ -721,6 +721,14 @@ function bind() {
 
   bindShare();
 
+  $("#btn-check-update").title = `Check for a newer version (you have v${chrome.runtime.getManifest().version})`;
+  $("#btn-check-update").addEventListener("click", async () => {
+    try {
+      const v = await Updates.check(true);
+      toast(v ? `Version ${v} is available` : "You have the latest version");
+    } catch (e) { toast(`Update check failed: ${e.message}`, "error"); }
+  });
+
   document.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === "f") { e.preventDefault(); $("#search").focus(); }
     if (e.key === "Escape" && (state.openId || state.adding) && !$("#import-dialog").open && !$("#share-dialog").open) {

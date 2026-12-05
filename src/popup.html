@@ -6,6 +6,13 @@
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
+  <div id="update-banner" class="update" hidden>
+    <span id="update-text"></span>
+    <a id="update-download" class="update-link" target="_blank" rel="noopener">Download</a>
+    <button id="update-reload" class="update-link" type="button" title="After extracting the new zip over your extension folder, reload to apply it">Reload extension</button>
+    <span class="spacer"></span>
+    <button id="update-dismiss" class="update-link" type="button" title="Hide until the next version">Dismiss</button>
+  </div>
   <header class="top">
     <div class="site">
       <img id="favicon" alt="" width="16" height="16">
@@ -89,6 +96,7 @@
 
   <script src="storage.js"></script>
   <script src="formats.js"></script>
+  <script src="update.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

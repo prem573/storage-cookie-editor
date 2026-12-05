@@ -536,6 +536,7 @@ function bind() {
 
 async function init() {
   bind();
+  Updates.init().catch(() => {});
   try {
     state.tab = await resolveTab();
   } catch {

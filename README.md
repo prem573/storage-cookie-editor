@@ -29,12 +29,37 @@ A Chrome (Manifest V3) extension that lets you view, edit, add, delete, import a
 
 ## Install (unpacked)
 
-1. Download or clone this repository.
+1. Download the latest `storage-cookie-editor-v*.zip` from [Releases](../../releases) and extract it to a folder you will keep.
 2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Click **Load unpacked** and select the repository folder (the one that contains `manifest.json`).
+3. Click **Load unpacked** and select that folder (the one that contains `manifest.json`).
 4. Pin the extension and click it on any website.
 
 It works in Chrome, Edge, Brave and other Chromium browsers.
+
+## Updates and CI/CD
+
+Every push to `main` runs [`.github/workflows/release.yml`](.github/workflows/release.yml):
+
+1. **check**: validates `manifest.json`, the scripts and the icons. This also runs on pull requests.
+2. **release**: builds `storage-cookie-editor-v<major.minor.run>.zip` with `scripts/build.sh` and publishes it as a [GitHub Release](../../releases).
+3. **webstore** (optional): uploads that zip to the Chrome Web Store and submits it for review. Chrome then updates installed copies automatically. This job is skipped until these repository secrets exist:
+   - `CWS_CLIENT_ID`
+   - `CWS_CLIENT_SECRET`
+   - `CWS_REFRESH_TOKEN`
+   - `CWS_PUBLISHER_ID`
+   - `CWS_EXTENSION_ID`
+
+   See [Use the Chrome Web Store API](https://developer.chrome.com/docs/webstore/using-api) for how to get them. The first version must be uploaded by hand in the Developer Dashboard.
+
+**Unpacked installs** can't update themselves. Instead, the popup checks the latest GitHub Release every 6 hours and shows a banner when a newer version exists. To update:
+
+1. Click **Download**.
+2. Extract the zip over your existing extension folder.
+3. Click **Reload extension**.
+
+Your settings and data stay because the folder (and so the extension ID) is the same.
+
+Build locally with `scripts/build.sh [version]`. The zip is written to `dist/`.
 
 ## Notes
 

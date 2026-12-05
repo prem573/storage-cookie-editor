@@ -67,6 +67,18 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .link { padding: 2px 0; color: var(--accent); font-size: 12px; }
 .link:hover { text-decoration: underline; }
 
+/* update banner */
+.update {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 7px 12px;
+  background: var(--accent);
+  color: var(--panel);
+  font-weight: 500;
+}
+.update-link { padding: 0; border: 0; color: inherit; font-weight: 650; text-decoration: underline; cursor: pointer; }
+
 /* header */
 .top {
   display: flex;

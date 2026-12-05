@@ -1,0 +1,99 @@
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate manifest and scripts
+        run: |
+          node -e "const m=require('./manifest.json'); if(m.manifest_version!==3) throw new Error('manifest_version must be 3'); console.log(m.name, m.version)"
+          for f in src/*.js; do node --check "$f"; done
+          for f in $(node -p "Object.values(require('./manifest.json').icons).join(' ')"); do test -f "$f"; done
+
+  release:
+    needs: check
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Compute version
+        id: version
+        run: |
+          BASE=$(node -p "require('./manifest.json').version.split('.').slice(0,2).join('.')")
+          echo "version=${BASE}.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+      - name: Build zip
+        run: scripts/build.sh "${{ steps.version.outputs.version }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension
+          path: dist/*.zip
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "v${VERSION}" dist/*.zip \
+            --title "v${VERSION}" \
+            --target "${{ github.sha }}" \
+            --notes "Automated build of ${{ github.sha }}.
+
+          $(git log -1 --pretty=%s)
+
+          Update an unpacked install: extract the zip over your existing extension folder, then click Reload on the extension's update banner (or in chrome://extensions)."
+
+  webstore:
+    needs: release
+    runs-on: ubuntu-latest
+    env:
+      CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+      CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+      CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+      CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+      CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+    steps:
+      - uses: actions/download-artifact@v4
+        if: env.CWS_REFRESH_TOKEN != ''
+        with:
+          name: extension
+          path: dist
+      - name: Upload and publish to Chrome Web Store
+        if: env.CWS_REFRESH_TOKEN != ''
+        run: |
+          set -euo pipefail
+          TOKEN=$(curl -sf https://oauth2.googleapis.com/token \
+            -d client_id="$CWS_CLIENT_ID" -d client_secret="$CWS_CLIENT_SECRET" \
+            -d refresh_token="$CWS_REFRESH_TOKEN" -d grant_type=refresh_token | jq -r .access_token)
+          ITEM="publishers/${CWS_PUBLISHER_ID}/items/${CWS_EXTENSION_ID}"
+          curl -sf -H "Authorization: Bearer $TOKEN" -X POST -T dist/*.zip \
+            "https://chromewebstore.googleapis.com/upload/v2/${ITEM}:upload" | tee upload.json
+          for i in $(seq 1 30); do
+            STATE=$(jq -r '.uploadState // .lastAsyncUploadState // empty' upload.json)
+            [ "$STATE" != "IN_PROGRESS" ] && break
+            sleep 10
+            curl -sf -H "Authorization: Bearer $TOKEN" \
+              "https://chromewebstore.googleapis.com/v2/${ITEM}:fetchStatus" | tee upload.json
+          done
+          curl -sf -H "Authorization: Bearer $TOKEN" -X POST \
+            "https://chromewebstore.googleapis.com/v2/${ITEM}:publish"
+      - name: Skip notice
+        if: env.CWS_REFRESH_TOKEN == ''
+        run: echo "Chrome Web Store secrets not set; skipping store publish."

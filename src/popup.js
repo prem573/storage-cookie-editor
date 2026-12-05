@@ -462,6 +462,188 @@ function openImport(target) {
   $("#import-text").focus();
 }
 
+// ---------- share by code ----------
+const share = { mode: "send", incoming: null, timer: null };
+
+function setShareMode(mode) {
+  share.mode = mode;
+  $$(".seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.share === mode));
+  $("#share-send").hidden = mode !== "send";
+  $("#share-receive").hidden = mode !== "receive";
+  if (mode === "receive") $("#recv-code").focus();
+}
+
+function resetShare() {
+  clearInterval(share.timer);
+  share.incoming = null;
+  $("#send-result").hidden = true;
+  $("#send-go").disabled = false;
+  $("#send-go").textContent = "Create code";
+  $("#recv-code").value = "";
+  $("#recv-preview").hidden = true;
+}
+
+async function openShare(mode) {
+  resetShare();
+  $("#send-host").textContent = hostName();
+  const canSend = /^https?:/.test(state.tab.url || "");
+  $("#send-go").disabled = !canSend;
+  if (canSend) await loadAll();
+  for (const v of ["cookies", "local", "session"]) {
+    $(`[data-send-count="${v}"]`).textContent = state.data[v].length;
+    const box = $(`[data-send="${v}"]`);
+    box.disabled = !!state.errors[v];
+    box.checked = !state.errors[v];
+  }
+  setShareMode(mode || "send");
+  $("#share-dialog").showModal();
+}
+
+async function sendShare() {
+  const picked = $$("[data-send]").filter((b) => b.checked).map((b) => b.dataset.send);
+  if (!picked.length) return toast("Pick at least one thing to share", "error");
+  const payload = { v: 1, url: state.tab.url, host: hostName(), sharedAt: new Date().toISOString() };
+  if (picked.includes("cookies")) payload.cookies = (await Store.getCookies(state.tab.url, false)).map(Formats.exportCookie);
+  if (picked.includes("local")) payload.localStorage = viewPayload("local");
+  if (picked.includes("session")) payload.sessionStorage = viewPayload("session");
+  $("#send-go").disabled = true;
+  $("#send-go").textContent = "Creating…";
+  try {
+    const { code, expiresAt } = await Share.send(payload);
+    $("#send-code").textContent = code;
+    $("#send-result").hidden = false;
+    $("#send-go").textContent = "Create new code";
+    clearInterval(share.timer);
+    const tick = () => {
+      const left = Math.max(0, expiresAt - Date.now());
+      $("#send-expiry").textContent = left
+        ? `Expires in ${Math.floor(left / 6e4)}:${String(Math.floor(left / 1000) % 60).padStart(2, "0")} · works once`
+        : "Expired";
+      if (!left) clearInterval(share.timer);
+    };
+    tick();
+    share.timer = setInterval(tick, 1000);
+  } finally {
+    $("#send-go").disabled = false;
+    if ($("#send-result").hidden) $("#send-go").textContent = "Create code";
+  }
+}
+
+async function fetchShare() {
+  const btn = $("#recv-fetch");
+  btn.disabled = true;
+  btn.textContent = "Getting…";
+  try {
+    const data = await Share.receive($("#recv-code").value);
+    if (!data || data.v !== 1 || !data.url) throw new Error("This code does not contain shared site data.");
+    share.incoming = data;
+    showIncoming();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Get data";
+  }
+}
+
+function incomingParts(data) {
+  return {
+    cookies: (data.cookies || []).map(Formats.normalizeCookie).filter((c) => c.name),
+    local: data.localStorage ? Formats.toEntries(data.localStorage) : [],
+    session: data.sessionStorage ? Formats.toEntries(data.sessionStorage) : [],
+  };
+}
+
+function showIncoming() {
+  const data = share.incoming, parts = incomingParts(data);
+  $("#recv-host").textContent = data.host;
+  $("#recv-when").textContent = data.sharedAt ? `shared ${new Date(data.sharedAt).toLocaleString()}` : "";
+  for (const v of ["cookies", "local", "session"]) {
+    $(`[data-recv-count="${v}"]`).textContent = parts[v].length;
+    const box = $(`[data-recv="${v}"]`);
+    box.checked = box.disabled = false;
+    if (!parts[v].length) box.disabled = true; else box.checked = true;
+  }
+  const items = $("#recv-items");
+  items.replaceChildren(
+    ...parts.cookies.map((c) => el("li", {}, `cookie  ${c.name}  (${c.domain || data.host})`)),
+    ...parts.local.map(([k]) => el("li", {}, `local   ${k}`)),
+    ...parts.session.map(([k]) => el("li", {}, `session ${k}`)),
+  );
+  const sameSite = hostName() === data.host;
+  $("#recv-mismatch").hidden = sameSite;
+  $("#recv-mismatch").textContent = sameSite ? "" :
+    `This data is for ${data.host}, but you're on ${hostName() || "a different page"}. Accepting opens ${data.host} in a new tab and applies it there.`;
+  $("#recv-accept").textContent = sameSite ? "Accept" : `Open ${data.host} & accept`;
+  $("#recv-preview").hidden = false;
+}
+
+function waitForLoad(tabId) {
+  return new Promise((resolve) => {
+    const done = (id, info) => {
+      if (id === tabId && info.status === "complete") { chrome.tabs.onUpdated.removeListener(done); resolve(); }
+    };
+    chrome.tabs.onUpdated.addListener(done);
+    chrome.tabs.get(tabId).then((t) => { if (t.status === "complete") done(tabId, { status: "complete" }); });
+  });
+}
+
+async function acceptShare() {
+  const data = share.incoming, parts = incomingParts(data);
+  const want = (v) => $(`[data-recv="${v}"]`).checked && parts[v].length;
+  const replace = $("#recv-replace").checked, reload = $("#recv-reload").checked;
+  let tab = state.tab;
+  const sameSite = hostName() === data.host;
+  if (!sameSite) {
+    tab = await chrome.tabs.create({ url: data.url, active: false });
+    await waitForLoad(tab.id);
+  }
+  let total = 0;
+  const failures = [];
+  if (want("cookies")) {
+    if (replace) for (const c of await Store.getCookies(data.url, false)) await Store.removeCookie(c);
+    for (const c of parts.cookies) {
+      try { await Store.setCookie(c, data.url); total++; } catch (e) { failures.push(`${c.name}: ${e.message}`); }
+    }
+  }
+  for (const v of ["local", "session"]) {
+    if (want(v)) total += await Store.bulkStorage(tab.id, v, parts[v], replace);
+  }
+  share.incoming = null;
+  $("#share-dialog").close();
+  if (failures.length) toast(`Applied ${total}, ${failures.length} failed: ${failures[0]}`, "error");
+  else toast(`Applied ${total} item${total === 1 ? "" : "s"} from ${data.host}`);
+  if (sameSite) {
+    if (reload) await chrome.tabs.reload(tab.id);
+    await loadAll();
+  } else {
+    if (reload) await chrome.tabs.reload(tab.id);
+    await chrome.tabs.update(tab.id, { active: true });
+  }
+}
+
+function bindShare() {
+  const run = (fn) => () => fn().catch((e) => toast(e.message || String(e), "error"));
+  $("#btn-share").addEventListener("click", run(() => openShare()));
+  $$(".seg-btn").forEach((b) => b.addEventListener("click", () => setShareMode(b.dataset.share)));
+  $("#share-dialog [data-close]").addEventListener("click", () => $("#share-dialog").close());
+  $("#share-dialog").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+  $("#share-dialog").addEventListener("close", () => clearInterval(share.timer));
+  $("#send-go").addEventListener("click", run(sendShare));
+  $("#send-copy").addEventListener("click", () => copy($("#send-code").textContent, "Code copied"));
+  $("#recv-code").addEventListener("input", (e) => {
+    const raw = Share.normalize(e.target.value).slice(0, 12);
+    e.target.value = raw.match(/.{1,4}/g)?.join("-") || "";
+  });
+  $("#recv-code").addEventListener("keydown", (e) => { if (e.key === "Enter") run(fetchShare)(); });
+  $("#recv-fetch").addEventListener("click", run(fetchShare));
+  $("#recv-reject").addEventListener("click", () => {
+    share.incoming = null;
+    $("#recv-preview").hidden = true;
+    $("#recv-code").value = "";
+    toast("Rejected. Nothing was changed.");
+  });
+  $("#recv-accept").addEventListener("click", run(acceptShare));
+}
+
 // ---------- wiring ----------
 function bind() {
   $$(".tab").forEach((t) => t.addEventListener("click", () => {
@@ -537,9 +719,11 @@ function bind() {
       if (target !== state.view) { state.view = target; state.openId = null; state.adding = false; render(); } } catch (e) { toast(e.message, "error"); }
   });
 
+  bindShare();
+
   document.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === "f") { e.preventDefault(); $("#search").focus(); }
-    if (e.key === "Escape" && (state.openId || state.adding) && !$("#import-dialog").open) {
+    if (e.key === "Escape" && (state.openId || state.adding) && !$("#import-dialog").open && !$("#share-dialog").open) {
       state.openId = null; state.adding = false; render();
     }
   });
@@ -564,6 +748,7 @@ async function init() {
   if (isTabMode) document.title = `${hostName()} – Storage & Cookie Editor`;
   await loadAll();
   if (params.has("import")) openImport(params.get("importTarget") || state.view);
+  if (params.has("share")) openShare(params.get("share"));
 }
 
 init();

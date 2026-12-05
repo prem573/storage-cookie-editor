@@ -125,5 +125,5 @@ const Formats = (() => {
     return o;
   }
 
-  return { normalizeCookie, exportCookie, toNetscape, toHeader, parseImport, storageToObject };
+  return { normalizeCookie, exportCookie, toNetscape, toHeader, parseImport, storageToObject, toEntries };
 })();

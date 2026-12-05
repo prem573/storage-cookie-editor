@@ -36,6 +36,7 @@
           <button data-export="all-copy">Copy everything (JSON)</button>
         </div>
       </div>
+      <button id="btn-share" class="ghost" title="Send this site's data to another browser, or receive with a code">Share</button>
       <button id="btn-tab" class="ghost" title="Open in a full browser tab">Pop out</button>
     </div>
   </header>
@@ -84,6 +85,61 @@
     </form>
   </dialog>
 
+  <dialog id="share-dialog">
+    <div class="dialog-body">
+      <div class="dialog-head">
+        <div class="seg" role="tablist">
+          <button type="button" class="seg-btn" data-share="send">Send</button>
+          <button type="button" class="seg-btn" data-share="receive">Receive</button>
+        </div>
+        <span class="spacer"></span>
+        <button type="button" class="ghost" data-close>Close</button>
+      </div>
+
+      <section id="share-send" class="share-pane">
+        <p class="hint">Send this site's data to another browser with this extension. You get a one-time code; it works once and expires after 10 minutes. The data is encrypted with the code before it leaves your browser.</p>
+        <div class="share-site"><span>Site</span> <strong id="send-host"></strong></div>
+        <div class="share-picks">
+          <label class="check"><input type="checkbox" data-send="cookies" checked> Cookies <span class="count" data-send-count="cookies">0</span></label>
+          <label class="check"><input type="checkbox" data-send="local" checked> Local Storage <span class="count" data-send-count="local">0</span></label>
+          <label class="check"><input type="checkbox" data-send="session" checked> Session Storage <span class="count" data-send-count="session">0</span></label>
+        </div>
+        <div id="send-result" class="share-code-box" hidden>
+          <div id="send-code" class="share-code"></div>
+          <div class="share-code-meta"><span id="send-expiry"></span><button type="button" id="send-copy" class="link">Copy code</button></div>
+        </div>
+        <p class="hint warn">Anyone with the code can sign in as you on this site. Only share it with someone you trust.</p>
+        <div class="dialog-actions">
+          <button type="button" id="send-go" class="primary">Create code</button>
+        </div>
+      </section>
+
+      <section id="share-receive" class="share-pane" hidden>
+        <p class="hint">Enter the code from the other browser. Nothing is changed until you accept.</p>
+        <div class="share-input-row">
+          <input id="recv-code" class="share-input" placeholder="XXXX-XXXX-XXXX" maxlength="20" autocomplete="off" spellcheck="false">
+          <button type="button" id="recv-fetch" class="primary">Get data</button>
+        </div>
+        <div id="recv-preview" hidden>
+          <div class="share-site"><span>From</span> <strong id="recv-host"></strong> <span id="recv-when" class="muted"></span></div>
+          <div class="share-picks">
+            <label class="check"><input type="checkbox" data-recv="cookies" checked> Cookies <span class="count" data-recv-count="cookies">0</span></label>
+            <label class="check"><input type="checkbox" data-recv="local" checked> Local Storage <span class="count" data-recv-count="local">0</span></label>
+            <label class="check"><input type="checkbox" data-recv="session" checked> Session Storage <span class="count" data-recv-count="session">0</span></label>
+          </div>
+          <details class="share-details"><summary>Show items</summary><ul id="recv-items"></ul></details>
+          <label class="check"><input id="recv-replace" type="checkbox"> Delete this site's existing items first</label>
+          <label class="check"><input id="recv-reload" type="checkbox" checked> Reload the page after applying</label>
+          <p id="recv-mismatch" class="hint warn" hidden></p>
+          <div class="dialog-actions">
+            <button type="button" id="recv-reject" class="ghost">Reject</button>
+            <button type="button" id="recv-accept" class="primary">Accept</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </dialog>
+
   <template id="row-template">
     <section class="row">
       <button class="row-head" type="button">
@@ -97,6 +153,7 @@
   <script src="storage.js"></script>
   <script src="formats.js"></script>
   <script src="update.js"></script>
+  <script src="share.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

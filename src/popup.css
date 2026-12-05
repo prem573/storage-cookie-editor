@@ -269,3 +269,33 @@ dialog::backdrop {
 }
 .dialog-row { display: flex; align-items: center; justify-content: space-between; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 6px; }
+
+/* share */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.seg-btn { border: 0; border-radius: 0; background: var(--panel); padding: 6px 14px; font-weight: 600; color: var(--muted); }
+.seg-btn.active { background: var(--accent); color: var(--panel); }
+.share-pane { display: flex; flex-direction: column; gap: 10px; }
+.share-site { font-size: 13px; }
+.share-site > span:first-child { color: var(--muted); }
+.share-picks { display: flex; gap: 16px; flex-wrap: wrap; }
+.share-picks .check { color: var(--text); }
+.share-code-box { padding: 14px; border: 1px dashed var(--accent); border-radius: 8px; background: var(--accent-soft); text-align: center; }
+.share-code { font-family: var(--mono); font-size: 26px; font-weight: 700; letter-spacing: 3px; color: var(--accent); user-select: all; }
+.share-code-meta { display: flex; justify-content: center; gap: 14px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.share-input-row { display: flex; gap: 8px; }
+.share-input {
+  flex: 1;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+  font-family: var(--mono);
+  font-size: 18px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.share-details summary { cursor: pointer; color: var(--accent); font-size: 12px; }
+.share-details ul { max-height: 150px; overflow: auto; margin: 6px 0 0; padding-left: 18px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.hint.warn { color: var(--danger); }
+.muted { color: var(--muted); font-size: 12px; }
+#recv-preview:not([hidden]) { display: flex; flex-direction: column; gap: 8px; }

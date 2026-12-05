@@ -27,6 +27,17 @@ A Chrome (Manifest V3) extension that lets you view, edit, add, delete, import a
 - **Pop out** opens the editor in a full tab for more room
 - Follows your system's light or dark mode
 
+## Share with another browser
+
+Click **Share** in the header.
+
+- **Send:** pick Cookies, Local Storage and/or Session Storage for the current site and click **Create code**. You get a code like `7MXG-Z35N-ZDVJ` that works once and expires after 10 minutes.
+- **Receive:** on the other browser, open **Share → Receive**, type the code and click **Get data**. You see the site and item counts first; nothing changes until you click **Accept** (or **Reject**). If you're on a different site, Accept opens the shared site in a new tab and applies the data there.
+
+The data is gzipped and encrypted with AES-256-GCM using a key derived from the code (PBKDF2) before it leaves the browser. The relay ([`relay/`](relay)) is a Cloudflare Worker that only stores the ciphertext under a hash of the code, in KV with a 10-minute TTL, and deletes it on first read. Anyone who has the code can use the data (including login sessions), so only share it with people you trust.
+
+To run your own relay: `cd relay`, create a KV namespace (`npx wrangler kv namespace create SHARES`), put its id and your account id in `wrangler.toml`, run `npx wrangler deploy`, and set `RELAY_URL` in `src/share.js`.
+
 ## Install (unpacked)
 
 1. Download the latest `storage-cookie-editor-v*.zip` from [Releases](../../releases) and extract it to a folder you will keep.
@@ -50,6 +61,8 @@ Every push to `main` runs [`.github/workflows/release.yml`](.github/workflows/re
    - `CWS_EXTENSION_ID`
 
    See [Use the Chrome Web Store API](https://developer.chrome.com/docs/webstore/using-api) for how to get them. The first version must be uploaded by hand in the Developer Dashboard.
+
+4. **relay** (optional): deploys the share relay in `relay/` to Cloudflare Workers. Skipped until the `CLOUDFLARE_API_TOKEN` repository secret exists.
 
 **Unpacked installs** can't update themselves. Instead, the popup checks the latest GitHub Release every 6 hours and shows a banner when a newer version exists. To update:
 

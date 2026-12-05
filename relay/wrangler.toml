@@ -1,0 +1,9 @@
+name = "sce-relay"
+main = "worker.js"
+account_id = "aa594679149a010835b04a631a9dbadc"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "SHARES"
+id = "5c89375fb0d845cdb017fbf2cdf25153"
